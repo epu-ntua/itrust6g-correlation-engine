@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: correlation-engine
+  labels:
+    app: correlation-engine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: correlation-engine
+  template:
+    metadata:
+      labels:
+        app: correlation-engine
+    spec:
+      initContainers:
+        - name: wait-for-rabbitmq
+          image: busybox
+          command:
+            - sh
+            - -c
+            - until nc -z "$RABBITMQ_HOST" 5672; do sleep 2; done
+          env:
+            - name: RABBITMQ_HOST
+              value: "rabbitmq"
+      containers:
+        - name: correlation-engine
+          image: correlation-engine:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: OPENCTI_API_URL
+              value: "http://opencti:8080/graphql"
+            - name: OPENCTI_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: correlation-engine-secrets
+                  key: opencti-token
+            - name: RABBITMQ_HOST
+              value: "rabbitmq"
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: correlation-engine-secrets
+                  key: rabbitmq-user
+            - name: RABBITMQ_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: correlation-engine-secrets
+                  key: rabbitmq-pass
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: correlation-engine
+spec:
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: correlation-engine
