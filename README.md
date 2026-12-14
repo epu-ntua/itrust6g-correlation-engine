@@ -5,7 +5,6 @@ A heterogeneous graph neural network (GNN) correlation engine for Cyber Threat I
 
 The engine receives OpenCTI webhooks, fetches the report's context over GraphQL, predicts links between the report's entities and the knowledge base with a pre-trained GNN, and publishes an enriched STIX 2.1 bundle to RabbitMQ.
 
-![Sequence diagram](src/images/mermaid_sequence.png)
 
 ## Pipeline
 
@@ -87,5 +86,3 @@ curl -X POST http://localhost:8000/webhook \
   -H "Content-Type: application/json" \
   -d '{"report_id":"report--12345678-1234-1234-1234-123456789abc"}'
 ```
-
-To inspect published bundles, run `python src/test/consumer.py`. It saves each message to `received_files/`.
